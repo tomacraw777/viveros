@@ -1,46 +1,35 @@
 package com.proyecto.viveros.config;
 
 import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
+import javax.annotation.PostConstruct;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 
-import jakarta.annotation.PostConstruct;
-
 @Configuration
 public class FirebaseConfig {
 
+    @Value("${firebase.credentials.base64}")
+    private String firebaseCredentialsBase64;
+
     @PostConstruct
-    public void initFirebase() {
+    public void init() {
         try {
-            String firebaseJson = System.getenv("FIREBASE_CREDENTIALS_JSON");
-
-            if (firebaseJson == null || firebaseJson.isEmpty()) {
-                throw new IllegalStateException("Variable de entorno FIREBASE_CREDENTIALS_JSON no encontrada o vacía.");
-            }
-
-            // Reemplaza las secuencias de escape \\n por saltos de línea reales
-            firebaseJson = firebaseJson.replace("\\n", "\n");
-
-            try (InputStream serviceAccount = new ByteArrayInputStream(firebaseJson.getBytes(StandardCharsets.UTF_8))) {
+            byte[] decodedBytes = Base64.getDecoder().decode(firebaseCredentialsBase64);
+            try (ByteArrayInputStream serviceAccount = new ByteArrayInputStream(decodedBytes)) {
                 FirebaseOptions options = FirebaseOptions.builder()
                         .setCredentials(GoogleCredentials.fromStream(serviceAccount))
                         .build();
-
-                if (FirebaseApp.getApps().isEmpty()) {
-                    FirebaseApp.initializeApp(options);
-                    System.out.println("Firebase inicializado correctamente.");
-                }
+                FirebaseApp.initializeApp(options);
             }
-
         } catch (Exception e) {
-            System.err.println("Error al inicializar Firebase: " + e.getMessage());
-            throw new RuntimeException(e);
+            throw new RuntimeException("Error al inicializar Firebase", e);
         }
     }
 }
