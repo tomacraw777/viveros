@@ -11,50 +11,86 @@ public class RecompensaModel {
     private Long id;
 
     private String nombre;
+
     private String descripcion;
 
-    // Puede ser: CUPON, REGALO, PRODUCTO
+    // Puede ser: CUPON, REGALO, PRODUCTO (ideal usar enum)
     private String tipo;
 
+    @Column(name = "puntos_requeridos")
     private int puntosRequeridos;
 
-    // Opcional: solo para cupones
-    private Double descuento; // % o cantidad en moneda
+    // Opcional: solo para cupones, % o cantidad fija en moneda
+    private Double descuento;
 
     private boolean activo = true;
 
-    private String imagenUrl; // Imagen del producto o cupón
+    @Column(name = "imagen_url")
+    private String imagenUrl;
 
     // Getters y setters
-    public Long getId() { return id; }
 
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getNombre() { return nombre; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public void setNombre(String nombre) { this.nombre = nombre; }
+    public String getNombre() {
+        return nombre;
+    }
 
-    public String getDescripcion() { return descripcion; }
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
 
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public String getDescripcion() {
+        return descripcion;
+    }
 
-    public String getTipo() { return tipo; }
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
 
-    public void setTipo(String tipo) { this.tipo = tipo; }
+    public String getTipo() {
+        return tipo;
+    }
 
-    public int getPuntosRequeridos() { return puntosRequeridos; }
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
+    }
 
-    public void setPuntosRequeridos(int puntosRequeridos) { this.puntosRequeridos = puntosRequeridos; }
+    public int getPuntosRequeridos() {
+        return puntosRequeridos;
+    }
 
-    public Double getDescuento() { return descuento; }
+    public void setPuntosRequeridos(int puntosRequeridos) {
+        this.puntosRequeridos = puntosRequeridos;
+    }
 
-    public void setDescuento(Double descuento) { this.descuento = descuento; }
+    public Double getDescuento() {
+        return descuento;
+    }
 
-    public boolean isActivo() { return activo; }
+    public void setDescuento(Double descuento) {
+        this.descuento = descuento;
+    }
 
-    public void setActivo(boolean activo) { this.activo = activo; }
+    public boolean isActivo() {
+        return activo;
+    }
 
-    public String getImagenUrl() { return imagenUrl; }
+    public void setActivo(boolean activo) {
+        this.activo = activo;
+    }
 
-    public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
+    public String getImagenUrl() {
+        return imagenUrl;
+    }
+
+    public void setImagenUrl(String imagenUrl) {
+        this.imagenUrl = imagenUrl;
+    }
 }

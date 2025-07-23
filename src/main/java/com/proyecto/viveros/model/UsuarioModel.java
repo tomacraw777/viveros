@@ -19,13 +19,19 @@ public class UsuarioModel {
     @Column(unique = true)
     private String telefono;
 
-    private String proveedor; // GOOGLE, APPLE, CORREO, INVITADO
+    /**
+     * Proveedor de autenticación: GOOGLE, APPLE, CORREO, INVITADO
+     */
+    private String proveedor;
 
     private String contrasena;
 
-    private String rol; // ADMIN, EMPLEADO, CLIENTE, INVITADO
+    /**
+     * Rol del usuario: ADMIN, EMPLEADO, CLIENTE, INVITADO
+     */
+    private String rol;
 
-    private int puntos = 0;
+    private Integer puntos = 0;
 
     private boolean verificado = false;
 
@@ -33,7 +39,7 @@ public class UsuarioModel {
 
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
-    // --- Getters y Setters ---
+    // Getters y setters
 
     public Long getId() {
         return id;
@@ -74,14 +80,14 @@ public class UsuarioModel {
     public void setProveedor(String proveedor) {
         this.proveedor = proveedor;
     }
-    
-    public String getContrasena() {
-		return contrasena;
-	}
 
-	public void setContrasena(String contrasena) {
-		this.contrasena = contrasena;
-	}
+    public String getContrasena() {
+        return contrasena;
+    }
+
+    public void setContrasena(String contrasena) {
+        this.contrasena = contrasena;
+    }
 
     public String getRol() {
         return rol;
@@ -91,11 +97,11 @@ public class UsuarioModel {
         this.rol = rol;
     }
 
-    public int getPuntos() {
+    public Integer getPuntos() {
         return puntos;
     }
 
-    public void setPuntos(int puntos) {
+    public void setPuntos(Integer puntos) {
         this.puntos = puntos;
     }
 
@@ -123,4 +129,3 @@ public class UsuarioModel {
         this.fechaCreacion = fechaCreacion;
     }
 }
-

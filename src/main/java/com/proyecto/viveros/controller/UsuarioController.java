@@ -1,31 +1,222 @@
 package com.proyecto.viveros.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.proyecto.viveros.model.PedidoModel;
 import com.proyecto.viveros.model.UsuarioModel;
+import com.proyecto.viveros.repository.PedidoRepository;
 import com.proyecto.viveros.repository.UsuarioRepository;
+import com.proyecto.viveros.security.JwtUtil;
+
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "*")
 public class UsuarioController {
 
-    private final UsuarioRepository usuarioRepository;
+    @Autowired
+    private JwtUtil jwtUtil;
 
-    public UsuarioController(UsuarioRepository usuarioRepository) {
+    private final UsuarioRepository usuarioRepository;
+    private final PedidoRepository pedidoRepository;
+
+    public UsuarioController(UsuarioRepository usuarioRepository, PedidoRepository pedidoRepository) {
         this.usuarioRepository = usuarioRepository;
+        this.pedidoRepository = pedidoRepository;
+    }
+
+    @GetMapping("/test-auth")
+    public ResponseEntity<String> testAuth(Authentication auth) {
+        return ResponseEntity.ok("Autenticado como: " + auth.getPrincipal());
+    }
+
+    @PutMapping("/usuarios/{id}/verificar")
+    public ResponseEntity<?> verificarCorreo(@PathVariable Long id) {
+        Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(id);
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        UsuarioModel usuario = usuarioOpt.get();
+        usuario.setVerificado(true);
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok("Usuario verificado correctamente");
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
+        String nombre = body.get("nombre");
+        String contrasena = body.get("contrasena");
+
+        Optional<UsuarioModel> usuarioOpt = usuarioRepository.findByNombreAndContrasena(nombre, contrasena);
+
+        if (usuarioOpt.isEmpty()) {
+            usuarioOpt = usuarioRepository.findByTelefonoAndContrasena(nombre, contrasena);
+        }
+
+        if (usuarioOpt.isEmpty()) {
+            usuarioOpt = usuarioRepository.findByCorreoAndContrasena(nombre, contrasena);
+        }
+
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Usuario o contraseña incorrectos");
+
+        }
+
+        UsuarioModel usuario = usuarioOpt.get();
+
+        if (!usuario.isActivo()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta inactiva");
+        }
+
+        if (!usuario.isVerificado()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta no verificada");
+        }
+
+        String token = jwtUtil.generateToken(
+                usuario.getNombre(),
+                usuario.getRol(),
+                usuario.getId());
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        response.put("usuario", usuario);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/login-invitado")
+    public ResponseEntity<?> loginInvitado(@RequestBody Map<String, String> body) {
+        String telefono = body.get("telefono");
+
+        Optional<UsuarioModel> usuarioOpt = usuarioRepository.findByTelefono(telefono);
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Usuario no encontrado");
+        }
+
+        UsuarioModel usuario = usuarioOpt.get();
+
+        if (!usuario.isActivo()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta inactiva");
+        }
+
+        if (!usuario.isVerificado()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta no verificada");
+        }
+
+        String token = jwtUtil.generateToken(
+                usuario.getNombre(),
+                usuario.getRol(),
+                usuario.getId());
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        response.put("usuario", usuario);
+
+        return ResponseEntity.ok(response);
+    }
+
+    private ResponseEntity<String> validarUsuarioActivoYVerificado(UsuarioModel usuario) {
+        if (!usuario.isActivo()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta inactiva");
+        }
+        if (!usuario.isVerificado()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta no verificada");
+        }
+        return null;
+    }
+
+    @GetMapping("/perfil")
+    public ResponseEntity<?> obtenerPerfilUsuario(Authentication authentication) {
+        String principal = authentication.getPrincipal().toString();
+
+        try {
+            Long usuarioId = Long.parseLong(principal);
+            Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(usuarioId);
+            if (usuarioOpt.isPresent()) {
+                return ResponseEntity.ok(usuarioOpt.get());
+            } else {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("ID de usuario inválido");
+        }
+    }
+
+    @GetMapping("/api/usuarios/debug-auth")
+    public ResponseEntity<?> debugAuth(Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body("No autenticado");
+        }
+        return ResponseEntity.ok(Map.of(
+                "principal", authentication.getPrincipal(),
+                "authorities", authentication.getAuthorities()));
+    }
+
+    @PatchMapping("/cupon-usado")
+    public ResponseEntity<?> marcarCuponComoUsado(@RequestBody Map<String, String> body) {
+        String cupon = body.get("cupon");
+
+        if (cupon == null || cupon.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Cupón es requerido");
+        }
+
+        List<PedidoModel> pedidos = pedidoRepository.findByCuponAplicadoAndEstado(cupon, "PENDIENTE");
+
+        if (pedidos.isEmpty()) {
+            return ResponseEntity.badRequest().body("Cupón no encontrado o ya usado.");
+        }
+
+        for (PedidoModel pedido : pedidos) {
+            pedido.setEstado("USADO");
+            pedidoRepository.save(pedido);
+        }
+
+        return ResponseEntity.ok("Cupón marcado como usado");
+    }
+
+    @PatchMapping("/{id}/puntos")
+    public ResponseEntity<?> actualizarPuntos(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
+        Integer puntos = body.get("puntos");
+        if (puntos == null || puntos < 0) {
+            return ResponseEntity.badRequest().body("Puntos inválidos");
+        }
+
+        return usuarioRepository.findById(id)
+                .map(usuario -> {
+                    usuario.setPuntos(puntos);
+                    usuarioRepository.save(usuario);
+                    return ResponseEntity.ok().build();
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/buscar/correo")
+    public ResponseEntity<UsuarioModel> buscarPorCorreo(@RequestParam String correo) {
+        return usuarioRepository.findByCorreo(correo)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public ResponseEntity<?> crear(@RequestBody UsuarioModel nuevoUsuario) {
-        if (usuarioRepository.existsByCorreo(nuevoUsuario.getCorreo())) {
+        limpiarCampos(nuevoUsuario);
+
+        if (nuevoUsuario.getCorreo() != null && usuarioRepository.existsByCorreo(nuevoUsuario.getCorreo())) {
             return ResponseEntity.badRequest().body("Correo ya registrado");
         }
-        if (usuarioRepository.existsByNombre(nuevoUsuario.getNombre())) {
+
+        if (nuevoUsuario.getNombre() != null && usuarioRepository.existsByNombre(nuevoUsuario.getNombre())) {
             return ResponseEntity.badRequest().body("Nombre ya registrado");
         }
+
         if (nuevoUsuario.getTelefono() != null && usuarioRepository.existsByTelefono(nuevoUsuario.getTelefono())) {
             return ResponseEntity.badRequest().body("Teléfono ya registrado");
         }
@@ -34,31 +225,60 @@ public class UsuarioController {
         return ResponseEntity.ok(guardado);
     }
 
+    private void limpiarCampos(UsuarioModel u) {
+        if (u.getCorreo() != null && u.getCorreo().trim().isEmpty()) {
+            u.setCorreo(null);
+        }
+        if (u.getTelefono() != null && u.getTelefono().trim().isEmpty()) {
+            u.setTelefono(null);
+        }
+        if (u.getNombre() != null && u.getNombre().trim().isEmpty()) {
+            u.setNombre(null);
+        }
+    }
+
     @GetMapping
     public ResponseEntity<List<UsuarioModel>> listar() {
-        return ResponseEntity.ok(usuarioRepository.findAll());
+        List<UsuarioModel> usuarios = usuarioRepository.findAll();
+        if (usuarios.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(usuarios);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioModel> buscarPorId(@PathVariable Long id) {
-        Optional<UsuarioModel> usuario = usuarioRepository.findById(id);
-        return usuario.map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+        return usuarioRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UsuarioModel> actualizar(@PathVariable Long id, @RequestBody UsuarioModel actualizado) {
-        return usuarioRepository.findById(id)
-            .map(usuario -> {
-                usuario.setNombre(actualizado.getNombre());
-                usuario.setCorreo(actualizado.getCorreo());
-                usuario.setTelefono(actualizado.getTelefono());
-                usuario.setRol(actualizado.getRol());
-                usuario.setPuntos(actualizado.getPuntos());
-                usuario.setActivo(actualizado.isActivo());
-                usuario.setVerificado(actualizado.isVerificado());
-                return ResponseEntity.ok(usuarioRepository.save(usuario));
-            })
-            .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody UsuarioModel usuarioActualizado) {
+
+        Optional<UsuarioModel> existente = usuarioRepository.findById(id);
+        if (existente.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (usuarioActualizado.getCorreo() != null &&
+                usuarioRepository.existsByCorreoAndIdNot(usuarioActualizado.getCorreo(), id)) {
+            return ResponseEntity.badRequest().body("Correo ya registrado");
+        }
+
+        if (usuarioActualizado.getNombre() != null &&
+                usuarioRepository.existsByNombreAndIdNot(usuarioActualizado.getNombre(), id)) {
+            return ResponseEntity.badRequest().body("Nombre ya registrado");
+        }
+
+        if (usuarioActualizado.getTelefono() != null &&
+                usuarioRepository.existsByTelefonoAndIdNot(usuarioActualizado.getTelefono(), id)) {
+            return ResponseEntity.badRequest().body("Teléfono ya registrado");
+        }
+
+        usuarioActualizado.setId(id);
+        UsuarioModel actualizado = usuarioRepository.save(usuarioActualizado);
+        return ResponseEntity.ok(actualizado);
     }
 
     @DeleteMapping("/{id}")
@@ -70,15 +290,10 @@ public class UsuarioController {
         return ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/buscar/correo")
-    public ResponseEntity<UsuarioModel> buscarPorCorreo(@RequestParam String correo) {
-        Optional<UsuarioModel> usuario = usuarioRepository.findByCorreo(correo);
-        return usuario.map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
-    }
-
     @GetMapping("/buscar/telefono")
     public ResponseEntity<UsuarioModel> buscarPorTelefono(@RequestParam String telefono) {
-        Optional<UsuarioModel> usuario = usuarioRepository.findByTelefono(telefono);
-        return usuario.map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+        return usuarioRepository.findByTelefono(telefono)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 }
