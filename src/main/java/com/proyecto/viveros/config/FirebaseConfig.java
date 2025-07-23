@@ -21,21 +21,19 @@ public class FirebaseConfig {
     @PostConstruct
     public void initFirebase() {
         try {
-            if (firebaseJson == null || firebaseJson.isEmpty()) {
-                throw new IllegalStateException("La variable 'firebase.credentials.json' está vacía o no existe.");
+            String json = System.getenv("FIREBASE_CREDENTIALS_JSON");
+            if (json == null || json.isEmpty()) {
+                throw new IllegalStateException("FIREBASE_CREDENTIALS_JSON no está definida.");
             }
 
-            try (ByteArrayInputStream serviceAccount =
-                         new ByteArrayInputStream(firebaseJson.getBytes(StandardCharsets.UTF_8))) {
+            ByteArrayInputStream input = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
+            FirebaseOptions options = FirebaseOptions.builder()
+                    .setCredentials(GoogleCredentials.fromStream(input))
+                    .build();
 
-                FirebaseOptions options = FirebaseOptions.builder()
-                        .setCredentials(GoogleCredentials.fromStream(serviceAccount))
-                        .build();
-
-                if (FirebaseApp.getApps().isEmpty()) {
-                    FirebaseApp.initializeApp(options);
-                    System.out.println("✅ Firebase inicializado correctamente.");
-                }
+            if (FirebaseApp.getApps().isEmpty()) {
+                FirebaseApp.initializeApp(options);
+                System.out.println("✅ Firebase inicializado correctamente.");
             }
 
         } catch (Exception e) {
