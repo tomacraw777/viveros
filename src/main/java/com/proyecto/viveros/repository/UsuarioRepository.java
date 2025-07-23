@@ -3,9 +3,8 @@ package com.proyecto.viveros.repository;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import com.proyecto.viveros.model.UsuarioModel;
 
-import co.iudigital.backend_inventario.model.Usuario;
+import com.proyecto.viveros.model.UsuarioModel;
 
 public interface UsuarioRepository extends JpaRepository<UsuarioModel, Long> {
 
