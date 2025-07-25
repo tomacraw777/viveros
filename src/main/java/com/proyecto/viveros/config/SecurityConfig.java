@@ -31,12 +31,14 @@ public class SecurityConfig {
         CorsConfiguration corsConfig = new CorsConfiguration();
         corsConfig.setAllowedOriginPatterns(List.of(
     "http://localhost:8100",
-    "https://TU-APP-IONIC.web.app",
+    "https://localhost",           // <-- IMPORTANTE agregar este
     "capacitor://localhost",
     "ionic://localhost",
+    "https://TU-APP-IONIC.web.app",
     "http://localhost",
     "file://*"
 ));
+
 
         corsConfig.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         corsConfig.setAllowedHeaders(List.of("*"));
