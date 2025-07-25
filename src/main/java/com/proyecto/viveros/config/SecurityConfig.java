@@ -33,6 +33,7 @@ public class SecurityConfig {
     "http://localhost:8100",
     "https://TU-APP-IONIC.web.app",
     "capacitor://localhost",
+    "ionic://localhost",
     "http://localhost",
     "file://*"
 ));
