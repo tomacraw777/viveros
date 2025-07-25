@@ -16,7 +16,6 @@ import com.proyecto.viveros.repository.RecompensaCanjeadaRepository;
 
 @RestController
 @RequestMapping("/api/recompensas/canjeadas")
-@CrossOrigin(origins = "http://localhost:8100") // Mejor restringir orígenes
 public class RecompensaCanjeadaController {
 
     private final RecompensaCanjeadaRepository repository;
