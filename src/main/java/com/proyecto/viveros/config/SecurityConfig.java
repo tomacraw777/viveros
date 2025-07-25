@@ -59,7 +59,6 @@ public class SecurityConfig {
                                 "/api/auth/firebase",
                                 "/api/auth/login",
                                 "/api/usuarios/login",
-                                "/api/usuarios",
                                 "/api/usuarios/crear",
                                 "/api/usuarios/buscar/**",
                                 "/api/usuarios/login-invitado" // Agregar esta línea
