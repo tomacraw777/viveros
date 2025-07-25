@@ -20,7 +20,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/pedidos")
-@CrossOrigin(origins = "http://localhost:8100") // Mejor restringir orígenes
 public class PedidoController {
 	
 	@Autowired
