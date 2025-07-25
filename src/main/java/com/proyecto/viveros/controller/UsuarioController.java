@@ -238,13 +238,19 @@ public class UsuarioController {
     }
 
     @GetMapping
-    public ResponseEntity<List<UsuarioModel>> listar() {
-        List<UsuarioModel> usuarios = usuarioRepository.findAll();
-        if (usuarios.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.ok(usuarios);
+public ResponseEntity<?> listar(Authentication authentication) {
+    if (authentication == null || !authentication.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Acceso denegado");
     }
+
+    List<UsuarioModel> usuarios = usuarioRepository.findAll();
+    if (usuarios.isEmpty()) {
+        return ResponseEntity.noContent().build();
+    }
+    return ResponseEntity.ok(usuarios);
+}
+
 
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioModel> buscarPorId(@PathVariable Long id) {
