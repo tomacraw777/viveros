@@ -3,6 +3,8 @@ package com.proyecto.viveros.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "usuarios")
 public class UsuarioModel {
@@ -24,6 +26,7 @@ public class UsuarioModel {
      */
     private String proveedor;
 
+    @JsonIgnore
     private String contrasena;
 
     /**
