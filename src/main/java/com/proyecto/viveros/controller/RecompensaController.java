@@ -8,7 +8,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/recompensas")
-@CrossOrigin(origins = "http://localhost:8100") // restringido para desarrollo
 public class RecompensaController {
 
     private final RecompensaRepository recompensaRepository;
