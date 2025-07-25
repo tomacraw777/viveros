@@ -29,7 +29,14 @@ public class SecurityConfig {
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration corsConfig = new CorsConfiguration();
-        corsConfig.setAllowedOrigins(List.of("http://localhost:8100"));
+        corsConfig.setAllowedOriginPatterns(List.of(
+    "http://localhost:8100",
+    "https://TU-APP-IONIC.web.app",
+    "capacitor://localhost",
+    "http://localhost",
+    "file://*"
+));
+
         corsConfig.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         corsConfig.setAllowedHeaders(List.of("*"));
         corsConfig.setAllowCredentials(true);
