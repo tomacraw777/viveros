@@ -26,7 +26,6 @@ public class UsuarioModel {
      */
     private String proveedor;
 
-    @JsonIgnore
     private String contrasena;
 
     /**
