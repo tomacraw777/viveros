@@ -62,6 +62,7 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/usuarios/login",
                                 "/api/usuarios/crear",
+                            "/api/usuarios",
                                 "/api/usuarios/buscar/**",
                                 "/api/usuarios/login-invitado" // Agregar esta línea
                         ).permitAll()
