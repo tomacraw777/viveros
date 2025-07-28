@@ -15,10 +15,10 @@ public class UsuarioModel {
 
     private String nombre;
 
-    @Column(unique = true)
+    
     private String correo;
 
-    @Column(unique = true)
+    
     private String telefono;
 
     /**
