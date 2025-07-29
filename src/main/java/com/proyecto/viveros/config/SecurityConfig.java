@@ -31,6 +31,7 @@ public class SecurityConfig {
         CorsConfiguration corsConfig = new CorsConfiguration();
         corsConfig.setAllowedOriginPatterns(List.of(
     "http://localhost:8100",
+            "https://viverosgo.netlify.app",
     "https://localhost",           // <-- IMPORTANTE agregar este
     "capacitor://localhost",
     "ionic://localhost",
