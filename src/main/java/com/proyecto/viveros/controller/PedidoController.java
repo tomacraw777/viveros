@@ -139,10 +139,26 @@ public class PedidoController {
     }
 
     public static class ConfirmacionAsistenciaRequest {
-        private String evidenciaUrl;
-        public String getEvidenciaUrl() { return evidenciaUrl; }
-        public void setEvidenciaUrl(String evidenciaUrl) { this.evidenciaUrl = evidenciaUrl; }
+    private String evidenciaUrl;
+    private String motivo; // ← Agregado
+
+    public String getEvidenciaUrl() {
+        return evidenciaUrl;
     }
+
+    public void setEvidenciaUrl(String evidenciaUrl) {
+        this.evidenciaUrl = evidenciaUrl;
+    }
+
+    public String getMotivo() {
+        return motivo;
+    }
+
+    public void setMotivo(String motivo) {
+        this.motivo = motivo;
+    }
+}
+
     
     @GetMapping("/{id}/evidencia-url")
     public ResponseEntity<String> obtenerEvidenciaPrivada(@PathVariable Long id) {
