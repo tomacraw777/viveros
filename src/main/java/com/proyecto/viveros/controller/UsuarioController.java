@@ -237,10 +237,10 @@ public class UsuarioController {
         }
     }
 
-    @GetMapping
+@GetMapping
 public ResponseEntity<?> listar(Authentication authentication) {
-    if (authentication == null || !authentication.getAuthorities().stream()
-            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+    if (authentication == null || authentication.getAuthorities().stream()
+        .noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_EMPLEADO"))) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Acceso denegado");
     }
 
@@ -250,6 +250,7 @@ public ResponseEntity<?> listar(Authentication authentication) {
     }
     return ResponseEntity.ok(usuarios);
 }
+
 
 
     @GetMapping("/{id}")
