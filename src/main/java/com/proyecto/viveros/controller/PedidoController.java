@@ -88,55 +88,62 @@ public class PedidoController {
         );
     }
 
-    @PatchMapping("/{id}/confirmar-asistencia")
-    public ResponseEntity<?> confirmarAsistencia(
-        @PathVariable Long id,
-        @RequestParam Long empleadoId,
-        @RequestBody(required = false) ConfirmacionAsistenciaRequest body
-    ) {
-        Optional<UsuarioModel> empleadoOpt = usuarioRepository.findById(empleadoId);
-        if (empleadoOpt.isEmpty() || !esEmpleado(empleadoOpt.get())) {
-            return ResponseEntity.status(403).body("Solo los empleados pueden confirmar entregas");
-        }
-
-        Optional<PedidoModel> pedidoOpt = pedidoRepository.findById(id);
-        if (pedidoOpt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        PedidoModel pedido = pedidoOpt.get();
-
-        if (!"PENDIENTE".equalsIgnoreCase(pedido.getEstado())) {
-            return ResponseEntity.badRequest().body("El pedido no está en estado PENDIENTE.");
-        }
-
-        pedido.setConfirmacionAsistencia(true);
-        pedido.setEmpleadoConfirmoId(empleadoId);
-        pedido.setFechaConfirmacionAsistencia(LocalDateTime.now());
-        pedido.setEstado("ENTREGADO");
-
-        if (body != null && body.getEvidenciaUrl() != null && !body.getEvidenciaUrl().isEmpty()) {
-            try {
-                String url = cloudinaryService.subirImagenBase64(body.getEvidenciaUrl());
-                pedido.setEvidenciaUrl(url);
-            } catch (IOException e) {
-                return ResponseEntity.status(500).body("Error al subir imagen a Cloudinary");
-            }
-        } else {
-            pedido.setEvidenciaUrl("sin-evidencia-temporal.jpg");
-        }
-            
-        pedidoRepository.save(pedido);
-
-        usuarioRepository.findById(pedido.getUsuarioId()).ifPresent(usuario -> {
-            int puntosActuales = usuario.getPuntos() != null ? usuario.getPuntos() : 0;
-            int cantidad = pedido.getCantidad() != null ? pedido.getCantidad() : 1;
-            usuario.setPuntos(puntosActuales + (2 * cantidad));
-            usuarioRepository.save(usuario);
-        });
-
-        return ResponseEntity.ok(pedido);
+@PatchMapping("/{id}/confirmar-asistencia")
+public ResponseEntity<?> confirmarAsistencia(
+    @PathVariable Long id,
+    @RequestParam Long empleadoId,
+    @RequestBody(required = false) ConfirmacionAsistenciaRequest body
+) {
+    Optional<UsuarioModel> empleadoOpt = usuarioRepository.findById(empleadoId);
+    if (empleadoOpt.isEmpty() || !esEmpleado(empleadoOpt.get())) {
+        return ResponseEntity.status(403).body("Solo los empleados pueden confirmar entregas");
     }
+
+    Optional<PedidoModel> pedidoOpt = pedidoRepository.findById(id);
+    if (pedidoOpt.isEmpty()) {
+        return ResponseEntity.notFound().build();
+    }
+
+    PedidoModel pedido = pedidoOpt.get();
+
+    if (!"PENDIENTE".equalsIgnoreCase(pedido.getEstado())) {
+        return ResponseEntity.badRequest().body("El pedido no está en estado PENDIENTE.");
+    }
+
+    pedido.setConfirmacionAsistencia(true);
+    pedido.setEmpleadoConfirmoId(empleadoId);
+    pedido.setFechaConfirmacionAsistencia(LocalDateTime.now());
+    pedido.setEstado("ENTREGADO");
+
+    // Subir evidencia si existe
+    if (body != null && body.getEvidenciaUrl() != null && !body.getEvidenciaUrl().isEmpty()) {
+        try {
+            String url = cloudinaryService.subirImagenBase64(body.getEvidenciaUrl());
+            pedido.setEvidenciaUrl(url);
+        } catch (IOException e) {
+            return ResponseEntity.status(500).body("Error al subir imagen a Cloudinary");
+        }
+    } else {
+        pedido.setEvidenciaUrl("sin-evidencia-temporal.jpg");
+    }
+
+    // Guardar el motivo de entrega si se envió
+    if (body != null && body.getMotivo() != null && !body.getMotivo().isEmpty()) {
+        pedido.setMotivoEntrega(body.getMotivo());
+    }
+
+    pedidoRepository.save(pedido);
+
+    usuarioRepository.findById(pedido.getUsuarioId()).ifPresent(usuario -> {
+        int puntosActuales = usuario.getPuntos() != null ? usuario.getPuntos() : 0;
+        int cantidad = pedido.getCantidad() != null ? pedido.getCantidad() : 1;
+        usuario.setPuntos(puntosActuales + (2 * cantidad));
+        usuarioRepository.save(usuario);
+    });
+
+    return ResponseEntity.ok(pedido);
+}
+
 
     public static class ConfirmacionAsistenciaRequest {
     private String evidenciaUrl;
