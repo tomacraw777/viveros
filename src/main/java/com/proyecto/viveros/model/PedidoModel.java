@@ -69,6 +69,18 @@ public class PedidoModel {
 	@Column(name = "empleado_asignado_id")
 	private Long empleadoAsignadoId;
 
+	@Column(name = "motivo_entrega")
+private String motivoEntrega;
+
+public String getMotivoEntrega() {
+    return motivoEntrega;
+}
+
+public void setMotivoEntrega(String motivoEntrega) {
+    this.motivoEntrega = motivoEntrega;
+}
+
+
 	public Long getId() {
 		return id;
 	}
