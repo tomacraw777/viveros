@@ -49,6 +49,37 @@ public class UsuarioController {
 
         return ResponseEntity.ok("Usuario verificado correctamente");
     }
+    
+    @PutMapping("/fcm-token")
+    public ResponseEntity<?> guardarFcmToken(Authentication authentication, @RequestBody Map<String, String> body) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No autenticado");
+        }
+
+        String fcmToken = body.get("fcmToken");
+        if (fcmToken == null || fcmToken.isEmpty()) {
+            return ResponseEntity.badRequest().body("El token FCM es requerido");
+        }
+
+        String principal = authentication.getPrincipal().toString();
+        Long usuarioId;
+        try {
+            usuarioId = Long.parseLong(principal);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Principal inválido");
+        }
+
+        Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(usuarioId);
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        UsuarioModel usuario = usuarioOpt.get();
+        usuario.setFcmToken(fcmToken);
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok("Token FCM guardado correctamente");
+    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
@@ -135,20 +166,34 @@ public class UsuarioController {
 
     @GetMapping("/perfil")
     public ResponseEntity<?> obtenerPerfilUsuario(Authentication authentication) {
-        String principal = authentication.getPrincipal().toString();
-
-        try {
-            Long usuarioId = Long.parseLong(principal);
-            Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(usuarioId);
-            if (usuarioOpt.isPresent()) {
-                return ResponseEntity.ok(usuarioOpt.get());
-            } else {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
-            }
-        } catch (NumberFormatException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("ID de usuario inválido");
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No autenticado");
         }
+
+        Object principalObj = authentication.getPrincipal();
+        Long usuarioId = null;
+
+        if (principalObj instanceof String) {
+            try {
+                usuarioId = Long.parseLong((String) principalObj);
+            } catch (NumberFormatException e) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("ID de usuario inválido");
+            }
+        } else if (principalObj instanceof org.springframework.security.core.userdetails.UserDetails) {
+            // Si usas UserDetails, podrías necesitar otro método
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("No se puede obtener ID de usuario del principal");
+        } else {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Principal no reconocido");
+        }
+
+        Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(usuarioId);
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        return ResponseEntity.ok(usuarioOpt.get());
     }
+
 
     @GetMapping("/api/usuarios/debug-auth")
     public ResponseEntity<?> debugAuth(Authentication authentication) {
