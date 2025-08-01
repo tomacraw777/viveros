@@ -26,10 +26,14 @@ import com.proyecto.viveros.repository.PedidoRepository;
 import com.proyecto.viveros.repository.RecompensaCanjeadaRepository;
 import com.proyecto.viveros.repository.UsuarioRepository;
 import com.proyecto.viveros.service.CloudinaryService;
+import com.proyecto.viveros.service.FirebasePushService;
 
 @RestController
 @RequestMapping("/api/pedidos")
 public class PedidoController {
+	
+	@Autowired
+	private FirebasePushService firebasePushService;
 
     @Autowired
     private CloudinaryService cloudinaryService;
@@ -99,6 +103,7 @@ public class PedidoController {
             @PathVariable Long id,
             @RequestParam Long empleadoId,
             @RequestBody(required = false) ConfirmacionAsistenciaRequest body) {
+
         Optional<UsuarioModel> empleadoOpt = usuarioRepository.findById(empleadoId);
         if (empleadoOpt.isEmpty() || !esEmpleado(empleadoOpt.get())) {
             return ResponseEntity.status(403).body("Solo los empleados pueden confirmar entregas");
@@ -120,7 +125,6 @@ public class PedidoController {
         pedido.setFechaConfirmacionAsistencia(LocalDateTime.now());
         pedido.setEstado("ENTREGADO");
 
-        // Subir evidencia si existe
         if (body != null && body.getEvidenciaUrl() != null && !body.getEvidenciaUrl().isEmpty()) {
             try {
                 String url = cloudinaryService.subirImagenBase64(body.getEvidenciaUrl());
@@ -132,7 +136,6 @@ public class PedidoController {
             pedido.setEvidenciaUrl("sin-evidencia-temporal.jpg");
         }
 
-        // Guardar el motivo de entrega si se envió
         if (body != null && body.getMotivo() != null && !body.getMotivo().isEmpty()) {
             pedido.setMotivoEntrega(body.getMotivo());
         }
@@ -144,6 +147,15 @@ public class PedidoController {
             int cantidad = pedido.getCantidad() != null ? pedido.getCantidad() : 1;
             usuario.setPuntos(puntosActuales + (2 * cantidad));
             usuarioRepository.save(usuario);
+
+            // Notificar al cliente que su pedido fue entregado
+            if (usuario.getTokenNotificacion() != null && !usuario.getTokenNotificacion().isEmpty()) {
+                firebasePushService.enviarNotificacion(
+                    usuario.getTokenNotificacion(),
+                    "Pedido Entregado",
+                    "Tu pedido fue entregado con éxito. ¡Gracias por confiar en nosotros!"
+                );
+            }
         });
 
         return ResponseEntity.ok(pedido);
@@ -213,6 +225,18 @@ public class PedidoController {
                         r.setPedidoId(pedidoGuardado.getId());
                         recompensaCanjeadaRepository.save(r);
                     });
+        }
+
+        // Notificar a empleados y admins
+        List<UsuarioModel> destinatarios = usuarioRepository.findByRolIn(List.of("EMPLEADO", "ADMIN"));
+        for (UsuarioModel usuario : destinatarios) {
+            if (usuario.getTokenNotificacion() != null && !usuario.getTokenNotificacion().isEmpty()) {
+                firebasePushService.enviarNotificacion(
+                    usuario.getTokenNotificacion(),
+                    "Nuevo Pedido",
+                    "Se ha creado un nuevo pedido, revisa la lista."
+                );
+            }
         }
 
         return ResponseEntity.ok(pedidoGuardado);
