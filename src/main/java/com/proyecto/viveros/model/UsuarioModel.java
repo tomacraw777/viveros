@@ -15,10 +15,8 @@ public class UsuarioModel {
 
     private String nombre;
 
-    
     private String correo;
 
-    
     private String telefono;
 
     /**
@@ -41,7 +39,18 @@ public class UsuarioModel {
 
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
+    @Column(name = "fcm_token")
+    private String fcmToken;
+
     // Getters y setters
+
+    public String getFcmToken() {
+        return fcmToken;
+    }
+
+    public void setFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
+    }
 
     public Long getId() {
         return id;
