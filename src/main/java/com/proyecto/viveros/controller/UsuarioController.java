@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.proyecto.viveros.model.PedidoModel;
@@ -20,15 +19,14 @@ import org.springframework.security.core.Authentication;
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
 
-    @Autowired
-    private JwtUtil jwtUtil;
-
-    private final UsuarioRepository usuarioRepository;
+	private final UsuarioRepository usuarioRepository;
     private final PedidoRepository pedidoRepository;
+    private final JwtUtil jwtUtil;
 
-    public UsuarioController(UsuarioRepository usuarioRepository, PedidoRepository pedidoRepository) {
+    public UsuarioController(UsuarioRepository usuarioRepository, PedidoRepository pedidoRepository, JwtUtil jwtUtil) {
         this.usuarioRepository = usuarioRepository;
         this.pedidoRepository = pedidoRepository;
+        this.jwtUtil = jwtUtil;
     }
 
     @GetMapping("/test-auth")
@@ -133,10 +131,44 @@ public class UsuarioController {
         return null;
     }
 
+    @PutMapping("/fcm-token")
+    public ResponseEntity<?> guardarFcmToken(Authentication authentication, @RequestBody Map<String, String> body) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No autenticado");
+        }
+
+        String fcmToken = body.get("fcmToken");
+        if (fcmToken == null || fcmToken.isEmpty()) {
+            return ResponseEntity.badRequest().body("El token FCM es requerido");
+        }
+
+        String principal = authentication.getPrincipal().toString();
+        Long usuarioId;
+        try {
+            usuarioId = Long.parseLong(principal);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Principal inválido");
+        }
+
+        Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(usuarioId);
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        UsuarioModel usuario = usuarioOpt.get();
+        usuario.setFcmToken(fcmToken);
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok("Token FCM guardado correctamente");
+    }
+
     @GetMapping("/perfil")
     public ResponseEntity<?> obtenerPerfilUsuario(Authentication authentication) {
-        String principal = authentication.getPrincipal().toString();
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("No autenticado");
+        }
 
+        String principal = authentication.getPrincipal().toString();
         try {
             Long usuarioId = Long.parseLong(principal);
             Optional<UsuarioModel> usuarioOpt = usuarioRepository.findById(usuarioId);
