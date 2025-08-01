@@ -38,21 +38,18 @@ public class UsuarioModel {
     private boolean activo = true;
 
     private LocalDateTime fechaCreacion = LocalDateTime.now();
+    
+    private String tokenNotificacion;
+    
+    public String getTokenNotificacion() {
+		return tokenNotificacion;
+	}
 
-    @Column(name = "fcm_token")
-    private String fcmToken;
+	public void setTokenNotificacion(String tokenNotificacion) {
+		this.tokenNotificacion = tokenNotificacion;
+	}
 
-    // Getters y setters
-
-    public String getFcmToken() {
-        return fcmToken;
-    }
-
-    public void setFcmToken(String fcmToken) {
-        this.fcmToken = fcmToken;
-    }
-
-    public Long getId() {
+	public Long getId() {
         return id;
     }
 
