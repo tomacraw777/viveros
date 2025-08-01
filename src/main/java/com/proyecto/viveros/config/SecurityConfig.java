@@ -68,8 +68,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
-        http.addFilterBefore(firebaseTokenFilter, UsernamePasswordAuthenticationFilter.class);
-        http.addFilterBefore(jwtTokenFilter, FirebaseTokenFilter.class);
+http.addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class);
+http.addFilterBefore(firebaseTokenFilter, JwtTokenFilter.class);
+
 
         return http.build();
     }
