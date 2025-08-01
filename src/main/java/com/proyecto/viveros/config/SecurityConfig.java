@@ -30,16 +30,14 @@ public class SecurityConfig {
     public CorsFilter corsFilter() {
         CorsConfiguration corsConfig = new CorsConfiguration();
         corsConfig.setAllowedOriginPatterns(List.of(
-    "http://localhost:8100",
-            "https://viverosgo.netlify.app",
-    "https://localhost",           // <-- IMPORTANTE agregar este
-    "capacitor://localhost",
-    "ionic://localhost",
-    "https://TU-APP-IONIC.web.app",
-    "http://localhost",
-    "file://*"
-));
-
+                "http://localhost:8100",
+                "https://viverosgo.netlify.app",
+                "https://localhost", // <-- IMPORTANTE agregar este
+                "capacitor://localhost",
+                "ionic://localhost",
+                "https://TU-APP-IONIC.web.app",
+                "http://localhost",
+                "file://*"));
 
         corsConfig.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         corsConfig.setAllowedHeaders(List.of("*"));
@@ -63,7 +61,7 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/usuarios/login",
                                 "/api/usuarios/crear",
-                            "/api/usuarios",
+                                "/api/usuarios",
                                 "/api/usuarios/buscar/**",
                                 "/api/usuarios/login-invitado" // Agregar esta línea
                         ).permitAll()
