@@ -29,30 +29,22 @@ public class AuthController {
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
         String nombre = body.get("nombre");
         String contrasena = body.get("contrasena");
-
         Optional<UsuarioModel> usuarioOpt = usuarioRepository.findByNombreAndContrasena(nombre, contrasena);
-
         if (usuarioOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Usuario o contraseña incorrectos");
         }
-
         UsuarioModel usuario = usuarioOpt.get();
-
         if (!usuario.isActivo()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta inactiva");
         }
-
         if (!usuario.isVerificado()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Cuenta no verificada");
         }
-
         String token = jwtUtil.generateToken(usuario.getNombre(), usuario.getRol(), usuario.getId());
-
         Map<String, Object> response = new HashMap<>();
         response.put("token", token);
         response.put("usuarioId", usuario.getId());
         response.put("rol", usuario.getRol());
-
         return ResponseEntity.ok(response);
     }
 
@@ -62,16 +54,13 @@ public class AuthController {
         if (firebaseToken == null || firebaseToken.isEmpty()) {
             return ResponseEntity.badRequest().body("Token Firebase es requerido");
         }
-
         try {
             FirebaseToken decodedToken = FirebaseAuth.getInstance().verifyIdToken(firebaseToken);
             String email = decodedToken.getEmail();
             if (email == null || email.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Correo no encontrado en token Firebase");
             }
-
             Optional<UsuarioModel> usuarioOpt = usuarioRepository.findByCorreo(email);
-
             // 👉 Si el usuario no existe, lo creamos automáticamente
             UsuarioModel usuario;
             if (usuarioOpt.isEmpty()) {
@@ -85,7 +74,6 @@ public class AuthController {
             } else {
                 usuario = usuarioOpt.get();
             }
-
             // Generar JWT
             String jwt = jwtUtil.generateToken(usuario.getNombre(), usuario.getRol(), usuario.getId());
             Map<String, Object> response = new HashMap<>();
@@ -93,10 +81,8 @@ public class AuthController {
             response.put("usuarioId", usuario.getId());
             response.put("rol", usuario.getRol());
             return ResponseEntity.ok(response);
-
         } catch (FirebaseAuthException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token Firebase inválido");
         }
     }
-
 }
