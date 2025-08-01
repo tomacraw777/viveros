@@ -3,6 +3,7 @@ package com.proyecto.viveros.repository;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
 
 import com.proyecto.viveros.model.UsuarioModel;
 
@@ -13,7 +14,7 @@ public interface UsuarioRepository extends JpaRepository<UsuarioModel, Long> {
     Optional<UsuarioModel> findByNombreAndContrasena(String nombre, String contrasena);
     Optional<UsuarioModel> findByTelefonoAndContrasena(String telefono, String contrasena);  // <-- Agregado
     Optional<UsuarioModel> findByCorreoAndContrasena(String correo, String contrasena);
-
+    List<UsuarioModel> findByRolIn(List<String> roles);
     boolean existsByCorreo(String correo);
     boolean existsByNombre(String nombre);
     boolean existsByTelefono(String telefono);
