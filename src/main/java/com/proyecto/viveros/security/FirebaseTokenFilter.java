@@ -47,10 +47,16 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
         String token = header.substring(7);
 
         // ⚠️ Detectar si es JWT y no Firebase → dejar que el JwtTokenFilter lo procese
-        if (token.split("\\.").length == 3) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+        System.out.println("🔥 Entrando a FirebaseTokenFilter");
+
+System.out.println("👉 Token recibido: " + header);
+
+if (token.split("\\.").length == 3) {
+    System.out.println("🔁 Token parece JWT, lo dejamos pasar al siguiente filtro");
+    filterChain.doFilter(request, response);
+    return;
+}
+
 
         try {
             FirebaseToken decodedToken = FirebaseAuth.getInstance().verifyIdToken(token);
