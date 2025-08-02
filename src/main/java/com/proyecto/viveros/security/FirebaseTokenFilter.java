@@ -47,12 +47,7 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
         String token = header.substring(7);
 
         // ⚠️ Detectar si es JWT y no Firebase → dejar que el JwtTokenFilter lo procese
-        System.out.println("🔥 Entrando a FirebaseTokenFilter");
-
-System.out.println("👉 Token recibido: " + header);
-
 if (token.split("\\.").length == 3) {
-    System.out.println("🔁 Token parece JWT, lo dejamos pasar al siguiente filtro");
     filterChain.doFilter(request, response);
     return;
 }
@@ -80,9 +75,6 @@ if (token.split("\\.").length == 3) {
                     null,
                     Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().toUpperCase())));
             auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-            System.out.println("✅ Autenticado con Firebase como: " + email + ", rol: " + usuario.getRol());
-
 
             SecurityContextHolder.getContext().setAuthentication(auth);
 
