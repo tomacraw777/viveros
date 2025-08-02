@@ -81,6 +81,9 @@ if (token.split("\\.").length == 3) {
                     Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().toUpperCase())));
             auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
+            System.out.println("✅ Autenticado con Firebase como: " + email + ", rol: " + usuario.getRol());
+
+
             SecurityContextHolder.getContext().setAuthentication(auth);
 
         } catch (Exception e) {
