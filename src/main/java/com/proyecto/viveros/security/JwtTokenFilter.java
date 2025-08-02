@@ -48,19 +48,10 @@ public class JwtTokenFilter extends OncePerRequestFilter {
 
         String token = header.substring(7);
 
-        System.out.println("🛡️ Entrando a JwtTokenFilter");
-
-System.out.println("👉 Token recibido: " + header);
-
 if (!jwtUtil.validarToken(token)) {
-    System.out.println("⛔ Token JWT inválido");
     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
     return;
 }
-
-System.out.println("✅ Autenticado con JWT, usuarioId: " + usuarioId + ", rol: " + rol);
-
-
         // Obtener el id del usuario del claim 'id'
         Claims claims = jwtUtil.obtenerTodosLosClaims(token);
         String usuarioId = String.valueOf(claims.get("id"));
